@@ -406,6 +406,8 @@ function start() {
     : readStore('last') || { page: CONFIG.defaultPage, from: '', to: '', tz: '', mode: '' };
   fillPicker(setup);
   load(setup);
+  setInterval(autoRefresh, 60000);
+  document.addEventListener('visibilitychange', autoRefresh);
 }
 
 start();

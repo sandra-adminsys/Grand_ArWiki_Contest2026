@@ -27,7 +27,6 @@
     <a href="#today">اليوم</a>
     <a href="#prizes">الجوائز</a>
     <a href="#points">النقاط</a>
-    <a href="#check">فحص المقالة</a>
     <a href="#rules">الشروط</a>
     <a href="#people">المشاركون</a>
   </nav>
@@ -118,15 +117,6 @@
     <p class="hint">نقاط الجودة تقررها لجنة التحكيم. العلامة 10 غير مذكورة في صفحة المسابقة، فلم تُدرج.</p>
   </section>
 
-  <section class="box" id="check">
-    <h2>افحص مقالتك قبل إدراجها</h2>
-    <p class="hint">تُحفظ علاماتك في هذا المتصفح فقط.</p>
-    <span class="meter"><i id="checkMeter"></i></span>
-    <p id="checkCount" aria-live="polite"></p>
-    <ul class="checklist" id="checklist"></ul>
-    <button type="button" id="checkReset">مقالة جديدة (مسح العلامات)</button>
-  </section>
-
   <section class="box" id="rules">
     <h2>الشروط</h2>
     <details open>
@@ -173,6 +163,7 @@
       <select id="peopleStatus" aria-label="الحالة"></select>
     </div>
     <p class="hint" id="peopleCount" role="status">جلب القائمة…</p>
+    <p class="hint" id="peopleUpdated"></p>
     <ul class="chips" id="peopleList"></ul>
     <h3>لجنة التنظيم</h3>
     <ul class="chips" id="organizers"></ul>

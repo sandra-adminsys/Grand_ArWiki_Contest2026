@@ -87,6 +87,40 @@ async function load(setup, force) {
   }
 }
 
+// ---------- التحديث الدوري ----------
+// نبحث عن مسجَّلين جدد، ولا نعيد جلب المقالات إلا إن تغيّرت القائمة أو بدأت المسابقة أو قدمت البيانات
+let checkedAt = Date.now();
+let checking = false;
+async function autoRefresh() {
+  const { model, setup } = state;
+  if (document.hidden || checking || !model || $('app').classList.contains('loading')) return;
+  if (Date.now() - checkedAt < CONFIG.refreshMinutes * 60000) return;
+  const { from, to, tz } = model.setup;
+  if (Date.now() > Date.parse(`${to}T23:59:59${tz}`) && usable(model)) return;   // انتهت وبياناتها كاملة
+
+  checking = true;
+  const id = loadId;
+  try {
+    const names = (await discover(setup.page, () => {})).participants;
+    const known = new Set(model.names);
+    const changed = names.length !== known.size || names.some(name => !known.has(name));
+    const began = !model.started && Date.now() >= Date.parse(`${from}T00:00:00${tz}`);
+    const old = model.started && Date.now() - Date.parse(model.fetchedAt) >= STALE_AFTER;
+    if (changed || began || old) {
+      const fresh = await loadModel(setup, () => {});
+      if (id !== loadId) return;               // اختيرت مسابقة أخرى في الأثناء
+      writeStore(setupKey(setup), fresh);
+      state.model = fresh;
+      render();                                // يحتفظ بالتبويب والبحث والفرز
+    }
+    checkedAt = Date.now();
+  } catch (error) {
+    checkedAt = Date.now();                    // نعيد المحاولة في الدورة التالية
+  } finally {
+    checking = false;
+  }
+}
+
 // ---------- اختيار المسابقة ----------
 function resetPickerOptions() {
   for (const id of ['compFrom', 'compTo', 'compTz', 'compMode']) $(id).value = '';

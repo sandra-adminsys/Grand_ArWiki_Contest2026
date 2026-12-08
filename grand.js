@@ -17,26 +17,12 @@ const LISTS = [
   ['تربية وتعليم', '/المقالات المقترحة/تعليم'],
   ['مهام التطوير', '/المقالات المقترحة/مهام تطوير خاصة/القائمة 1']
 ];
-const CHECKS = [
-  'حجمها 4000 بايت فأكثر',
-  'أنشأتُها بين 10 ديسمبر و30 يناير',
-  'موضوعها يستوفي معايير الملحوظية',
-  'لغتها فصحى سليمة، بلا ترجمة آلية ركيكة',
-  'لم يولِّد الذكاء الاصطناعي أي جزء منها',
-  'فيها مراجع',
-  'فيها تصنيفات ملائمة',
-  'فيها وصلات داخلية',
-  'فيها صندوق معلومات',
-  'فيها شريط بوابات',
-  'فيها صور إن لزم',
-  'لا تشارك في مسابقة أخرى',
-  'أدرجتُها في صفحة تقريري'
-];
-const CHECK_KEY = 'grand:checks';
 
 const $ = id => document.getElementById(id);
 const userLink = name => wikiLink('مستخدم:' + name, name);
 let people = [];                       // [{ name, status }]
+let peopleAt = 0;                      // وقت آخر جلب ناجح
+let shownBack = 0;                     // اليوم المعروض: 0 اليوم، 1 أمس
 
 // ---------- العد التنازلي ----------
 function renderClock() {
@@ -121,26 +107,6 @@ function setupCalc() {
   renderCalc();
 }
 
-// ---------- قائمة الفحص ----------
-function setupChecklist() {
-  let done = [];
-  try { done = JSON.parse(localStorage.getItem(CHECK_KEY)) || []; } catch (e) { /* التخزين غير متاح */ }
-  const boxes = CHECKS.map(text => el('input', { type: 'checkbox' }));
-  boxes.forEach((box, i) => { box.checked = done.includes(CHECKS[i]); });
-
-  const update = () => {
-    const checked = CHECKS.filter((text, i) => boxes[i].checked);
-    $('checkMeter').style.width = (checked.length / CHECKS.length * 100) + '%';
-    $('checkCount').textContent = checked.length === CHECKS.length
-      ? '✓ اكتمل الفحص.' : `${num(checked.length)} من ${num(CHECKS.length)}`;
-    try { localStorage.setItem(CHECK_KEY, JSON.stringify(checked)); } catch (e) { /* لا يضر */ }
-  };
-  $('checklist').replaceChildren(...CHECKS.map((text, i) => el('li', {}, el('label', {}, boxes[i], text))));
-  $('checklist').addEventListener('change', update);
-  $('checkReset').addEventListener('click', () => { boxes.forEach(box => { box.checked = false; }); update(); });
-  update();
-}
-
 // ---------- المشاركون ----------
 // صفوف القالب: {{…/مشارك|المستخدم=…|الحالة=…}}
 function parsePeople(text) {
@@ -165,14 +131,21 @@ function renderPeople() {
 async function loadPeople() {
   const title = GRAND + '/المشاركون';
   const texts = await getPages([title], () => {});
-  people = parsePeople(texts[title] || '');
-  if (!people.length) throw new Error('لم أجد أسماء في صفحة المشاركين.');
+  const found = parsePeople(texts[title] || '');
+  if (!found.length) throw new Error('لم أجد أسماء في صفحة المشاركين.');
+  people = found;
+  peopleAt = Date.now();
+  $('peopleUpdated').textContent = 'آخر تحديث للقائمة: ' +
+    new Date().toLocaleTimeString('ar-u-nu-latn', { hour: '2-digit', minute: '2-digit' }) +
+    `، وتتحدّث كل ${num(CONFIG.refreshMinutes)} دقائق.`;
 
   const counts = people.reduce((map, p) => map.set(p.status, (map.get(p.status) || 0) + 1), new Map());
   $('statAll').textContent = num(people.length);
   $('statNote').textContent = [...counts].map(([status, n]) => `${status}: ${num(n)}`).join(' · ');
+  const chosen = $('peopleStatus').value;                 // لا نضيّع اختيار الزائر عند التحديث
   $('peopleStatus').replaceChildren(el('option', { value: '' }, 'كل الحالات'),
     ...[...counts.keys()].map(status => el('option', { value: status }, status)));
+  $('peopleStatus').value = counts.has(chosen) ? chosen : '';
   renderPeople();
 }
 
@@ -212,6 +185,7 @@ function renderToday(rows) {
 let todayRequest = 0;
 async function loadToday(back) {
   const id = ++todayRequest;
+  shownBack = back;
   for (const button of document.querySelectorAll('[data-back]')) {
     button.setAttribute('aria-pressed', String(Number(button.dataset.back) === back));
   }
@@ -232,6 +206,25 @@ async function loadToday(back) {
   }
 }
 
+// ---------- التحديث الدوري ----------
+// المسجَّلون الجدد يظهرون دون إعادة تحميل الصفحة، ومعهم أرقام اليوم
+let refreshing = false;
+async function refreshPeople() {
+  if (document.hidden || refreshing || Date.now() - peopleAt < CONFIG.refreshMinutes * 60000) return;
+  refreshing = true;
+  try {
+    await loadPeople();
+    if (Date.now() >= START) {
+      $('todayPick').hidden = false;
+      await loadToday(shownBack);
+    }
+  } catch (error) {
+    // نبقي القائمة السابقة ونعيد المحاولة في الدورة التالية
+  } finally {
+    refreshing = false;
+  }
+}
+
 // ---------- التشغيل ----------
 async function start() {
   for (const link of document.querySelectorAll('[data-wiki]')) {
@@ -243,7 +236,6 @@ async function start() {
   document.addEventListener('visibilitychange', runClock);
   renderPrizes();
   setupCalc();
-  setupChecklist();
   $('todayLegend').replaceChildren(levelLegend());
   $('organizers').replaceChildren(...ORGANIZERS.map(name => el('li', {}, userLink(name))));
   $('jury').replaceChildren(...JURY.map(name => el('li', {}, userLink(name))));
@@ -252,6 +244,9 @@ async function start() {
   for (const button of document.querySelectorAll('[data-back]')) {
     button.addEventListener('click', () => loadToday(Number(button.dataset.back)));
   }
+
+  setInterval(refreshPeople, 60000);
+  document.addEventListener('visibilitychange', refreshPeople);
 
   loadLists().catch(() => { $('lists').replaceChildren(el('li', {}, 'تعذّر جلب القوائم.')); });
   if (Date.now() < START) $('todayStatus').textContent = 'تظهر الأرقام هنا ابتداءً من 10 ديسمبر.';

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>دليل مسابقة ويكيبيديا العربية الكبرى</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="grand.css">
+</head>
+<body>
+
+  <header class="masthead">
+    <h1 class="wordmark"><span>مسابقة ويكيبيديا</span> <span>العربية الكبرى</span></h1>
+    <p class="period">من 10 ديسمبر 2026 إلى 30 يناير 2027، بالتوقيت العالمي (UTC)</p>
+    <p class="clock-label" id="clockLabel"></p>
+    <div class="clock" id="clock" role="timer"></div>
+    <div class="actions">
+      <a class="button primary" data-wiki="/المشاركون">سجّل مشاركتك</a>
+      <a class="button" data-wiki="">الصفحة الرسمية</a>
+      <a class="button" href="index.html?page=%D9%88%D9%8A%D9%83%D9%8A%D8%A8%D9%8A%D8%AF%D9%8A%D8%A7%3A%D9%85%D8%B3%D8%A7%D8%A8%D9%82%D8%A9+%D9%88%D9%8A%D9%83%D9%8A%D8%A8%D9%8A%D8%AF%D9%8A%D8%A7+%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9+%D8%A7%D9%84%D9%83%D8%A8%D8%B1%D9%89">لوحة المتابعة</a>
+    </div>
+  </header>
+
+  <nav class="jump" aria-label="أقسام الصفحة">
+    <a href="#about">عن المسابقة</a>
+    <a href="#join">كيف تشارك</a>
+    <a href="#today">اليوم</a>
+    <a href="#prizes">الجوائز</a>
+    <a href="#points">النقاط</a>
+    <a href="#check">فحص المقالة</a>
+    <a href="#rules">الشروط</a>
+    <a href="#people">المشاركون</a>
+  </nav>
+
+  <section class="stats">
+    <div class="stat"><span>المسجَّلون</span><strong id="statAll">…</strong><span id="statNote">&nbsp;</span></div>
+    <div class="stat"><span>مجموع الجوائز</span><strong id="statPrize">…</strong><span>دولار أمريكي</span></div>
+    <div class="stat"><span>المراكز الفائزة</span><strong id="statPlaces">…</strong><span>&nbsp;</span></div>
+    <div class="stat"><span>مدة المسابقة</span><strong>52</strong><span>يومًا</span></div>
+  </section>
+
+  <section class="box" id="about">
+    <h2>عن المسابقة</h2>
+    <p>مسابقة لإثراء ويكيبيديا العربية بمحتوى موثوق. الكتابة مفتوحة في أي موضوع، مع اهتمام خاص بهذه المجالات:</p>
+    <ul class="tags">
+      <li>التقانة والذكاء الصُّنْعي</li><li>الصحة والطب</li><li>المال والاقتصاد</li><li>السياسة</li><li>الرياضة</li>
+    </ul>
+    <div class="pair">
+      <div class="track-card cool">
+        <h3>المسار الأول: مقالات جديدة</h3>
+        <p>تُنشئ مقالة في أي موضوع، من القوائم المقترحة أو من خارجها.</p>
+      </div>
+      <div class="track-card warm">
+        <h3>المسار الثاني: مهام التطوير</h3>
+        <p>تحويل بذور محددة إلى مقالات مثالية. لا يُحتسب إلا ما في قائمة المهام المعتمدة.</p>
+      </div>
+    </div>
+    <h3>القوائم المقترحة</h3>
+    <ul class="tags" id="lists"><li>…</li></ul>
+  </section>
+
+  <section class="box" id="join">
+    <h2>كيف تشارك</h2>
+    <ol class="steps">
+      <li><strong>سجّل اسمك</strong> في <a data-wiki="/المشاركون">صفحة المشاركين</a>. المشاركة مفتوحة للجميع، بحساب واحد.</li>
+      <li><strong>أنشئ صفحة تقريرك</strong> من الوصلة التي تظهر بجانب اسمك.</li>
+      <li><strong>اكتب خلال المدة.</strong> ما أُنشئ قبلها أو بعدها لا يُقبل.</li>
+      <li><strong>أكمل التقرير</strong> خلال ثلاثة أيام من نهاية المسابقة. لا يُحتسب إلا ما فيه.</li>
+    </ol>
+    <h3>المواعيد</h3>
+    <ul class="timeline">
+      <li data-until="2026-12-10T00:00:00Z"><time>10 ديسمبر 2026</time><span>تبدأ المسابقة</span></li>
+      <li data-until="2027-01-30T23:59:59Z"><time>30 يناير 2027</time><span>تنتهي في آخر اليوم</span></li>
+      <li data-until="2027-02-02T23:59:59Z"><time>بعدها بثلاثة أيام</time><span>آخر موعد لتقديم التقرير</span></li>
+      <li><time>شهر، وقد يمتد إلى شهرين</time><span>التحكيم</span></li>
+      <li><time>7 أيام من إشعار الفوز</time><span>مهلة رد الفائزين على اللجنة</span></li>
+    </ul>
+  </section>
+
+  <section class="box" id="today">
+    <h2>اليوم في المسابقة</h2>
+    <p class="hint">عدد المقالات الجديدة لكل مسجَّل، بيوم UTC.</p>
+    <div id="todayLegend"></div>
+    <div class="segmented" id="todayPick" hidden>
+      <button type="button" data-back="0" aria-pressed="true">اليوم</button>
+      <button type="button" data-back="1" aria-pressed="false">أمس</button>
+    </div>
+    <p class="hint" id="todayStatus" role="status"></p>
+    <div class="scroll tall" id="todayTable"></div>
+  </section>
+
+  <section class="box stage" id="prizes">
+    <h2>الجوائز</h2>
+    <div class="podium prize-podium" id="prizePodium"></div>
+    <div id="prizeRest" class="prize-rest"></div>
+  </section>
+
+  <section class="box" id="points">
+    <h2>حاسبة النقاط (للمقالات الجديدة)</h2>
+    <div class="calc">
+      <label>حجم المقالة بالبايت
+        <input type="number" id="calcSize" min="0" step="100" value="8000">
+      </label>
+      <label class="wide">
+        <input type="range" id="calcRange" min="0" max="24000" step="100" value="8000" aria-label="حجم المقالة">
+      </label>
+      <label>علامة المفهومية والدقة واللغة
+        <select class="mark" id="calcLanguage"></select>
+      </label>
+      <label>علامة التنسيق الويكيبيدي
+        <select class="mark" id="calcFormat"></select>
+      </label>
+    </div>
+    <p class="total" aria-live="polite"><strong id="calcTotal">0</strong> نقطة</p>
+    <p class="hint center-text" id="calcDetail"></p>
+    <h3>نقاط الحجم</h3>
+    <div class="scroll"><table id="sizeSteps"></table></div>
+    <p class="hint">نقاط الجودة تقررها لجنة التحكيم. العلامة 10 غير مذكورة في صفحة المسابقة، فلم تُدرج.</p>
+  </section>
+
+  <section class="box" id="check">
+    <h2>افحص مقالتك قبل إدراجها</h2>
+    <p class="hint">تُحفظ علاماتك في هذا المتصفح فقط.</p>
+    <span class="meter"><i id="checkMeter"></i></span>
+    <p id="checkCount" aria-live="polite"></p>
+    <ul class="checklist" id="checklist"></ul>
+    <button type="button" id="checkReset">مقالة جديدة (مسح العلامات)</button>
+  </section>
+
+  <section class="box" id="rules">
+    <h2>الشروط</h2>
+    <details open>
+      <summary>المشاركة</summary>
+      <ul>
+        <li>للأفراد فقط، بحساب واحد. الحسابات المتعددة أو المشتركة تُستبعد.</li>
+        <li>تُنفَّذ المساهمات يدويًا: لا أدوات آلية أو شبه آلية، ولا مساعدة من مستخدم آخر.</li>
+        <li>الملاحظات والاعتراضات تُطرح في صفحة نقاش المسابقة.</li>
+        <li>لا تضمن اللجنتان بقاء ما يُضاف من صفحات أو محتوى.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>المقالات</summary>
+      <ul>
+        <li>الحد الأدنى 4000 بايت دون إضافات البوتات، ولا يُقرَّب ما دونه.</li>
+        <li>لا نقاط حجم لما يتجاوز 20000 بايت.</li>
+        <li>لا حشو، ولا ترجمة آلية ركيكة، ولا محتوى مولَّد بالذكاء الاصطناعي كليًا أو جزئيًا.</li>
+        <li>يجوز الاستعانة بالذكاء الاصطناعي في الترجمة السليمة والتدقيق اللغوي، والمسؤولية على المشارك.</li>
+        <li>لا تُقبل مقالة مشاركة في مسابقة أخرى.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>الحجز من القوائم</summary>
+      <ul>
+        <li>مقالات جديدة: ثلاثة حجوزات على الأكثر معًا، والإنشاء خلال 48 ساعة من الحجز.</li>
+        <li>مهام التطوير: مهمتان على الأكثر، والتنفيذ خلال يومين، ويجب الحجز قبل البدء.</li>
+        <li>لا نقاط للمهمة غير المكتملة.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>متى يُستبعد المشارك؟</summary>
+      <ul>
+        <li>تكرار المخالفات (حشو، أو ترجمة ركيكة، أو استخدام مخالف للذكاء الاصطناعي) في خمس مقالات أو أكثر.</li>
+        <li>ثبوت التلاعب أو دمى الجورب، ولو بعد إعلان النتائج.</li>
+        <li>الإخلال بالشروط أو عدم الاستجابة للتنبيهات.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="box" id="people">
+    <h2>المشاركون</h2>
+    <div class="table-tools">
+      <input type="search" id="peopleSearch" placeholder="ابحث عن اسمك…" aria-label="بحث في المشاركين">
+      <select id="peopleStatus" aria-label="الحالة"></select>
+    </div>
+    <p class="hint" id="peopleCount" role="status">جلب القائمة…</p>
+    <ul class="chips" id="peopleList"></ul>
+    <h3>لجنة التنظيم</h3>
+    <ul class="chips" id="organizers"></ul>
+    <h3>لجنة التحكيم</h3>
+    <ul class="chips" id="jury"></ul>
+  </section>
+
+  <footer>
+    <p>صفحة متابعة <strong>غير رسمية</strong>. الشروط هنا ملخَّصة من <a data-wiki="">صفحة المسابقة</a> كما كانت يوم 8 ديسمبر 2026 (نصها برخصة CC BY-SA)، وعند أي اختلاف فالمعتمد ما في الصفحة الرسمية. أسماء المشاركين وأرقام اليوم تُجلب مباشرة من ويكيبيديا.</p>
+  </footer>
+
+  <!-- الترتيب مهم: كل ملف يستعمل ما قبله -->
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="charts.js"></script>
+  <script src="grand.js"></script>
+</body>
+</html>

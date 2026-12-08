@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>متابعة المسابقة</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="masthead">
+    <h1 id="title" class="wordmark">…</h1>
+    <p class="period" id="period"></p>
+    <div class="timebar">
+      <strong id="dayLabel"></strong>
+      <span class="meter"><i id="dayMeter"></i></span>
+    </div>
+    <div class="actions">
+      <button type="button" id="refresh">تحديث البيانات</button>
+      <button type="button" id="fullscreen">ملء الشاشة</button>
+      <a class="button" href="grand.html">صفحة المسابقة الكبرى</a>
+    </div>
+    <p class="hint" id="updated"></p>
+  </header>
+
+  <details class="chooser" id="chooser">
+    <summary>تغيير المسابقة</summary>
+    <form class="picker" id="picker" autocomplete="off">
+      <label class="grow">اسم المسابقة أو رابط صفحتها
+        <input type="text" id="compName" placeholder="مثال: ماراثون ويكي عالم العجائب">
+      </label>
+      <div class="suggestions" id="suggestions" hidden></div>
+      <label>من <input type="date" id="compFrom"></label>
+      <label>إلى <input type="date" id="compTo"></label>
+      <label>التوقيت
+        <select id="compTz">
+          <option value="">تلقائي</option>
+          <option value="+00:00">UTC</option>
+          <option value="+01:00">UTC+1</option>
+          <option value="+02:00">UTC+2</option>
+          <option value="+03:00">UTC+3</option>
+          <option value="+04:00">UTC+4</option>
+        </select>
+      </label>
+      <label>ما يُحسب
+        <select id="compMode">
+          <option value="">تلقائي</option>
+          <option value="listed">المسجَّل في صفحات المسابقة</option>
+          <option value="all">كل ما أنشأه المشاركون</option>
+        </select>
+      </label>
+      <button type="submit" class="primary">عرض البيانات</button>
+    </form>
+  </details>
+
+  <p id="status" role="status"></p>
+
+  <main id="app" hidden>
+    <section class="waiting" id="waiting" hidden>
+      <p class="countdown" id="countdown"></p>
+      <h2 class="bar-title">المسجَّلون</h2>
+      <ul class="chips" id="registrants"></ul>
+    </section>
+    <p class="box center" id="emptyState" hidden></p>
+
+    <div id="content">
+      <section class="stats" id="stats"></section>
+
+      <div class="segmented" id="groupFilter" role="group" aria-label="الفئة"></div>
+      <nav class="tabs" aria-label="أقسام اللوحة">
+        <button type="button" data-tab="daily">المتابعة اليومية</button>
+        <button type="button" data-tab="racers">المتسابقون</button>
+        <button type="button" data-tab="articles">المقالات</button>
+        <button type="button" data-tab="world" id="worldTab">خريطة العالم</button>
+      </nav>
+
+      <div class="panel" id="tab-daily">
+        <section class="box alert">
+          <h2 id="alertTitle"></h2>
+          <div id="alertLegend"></div>
+          <div class="scroll tall" id="alerts"></div>
+        </section>
+        <section class="box">
+          <h2>إنتاج كل مشارك في يوم</h2>
+          <label class="inline">اليوم <select id="daySelect"></select></label>
+          <p class="hint" id="dayHint"></p>
+          <div id="dayBars"></div>
+        </section>
+        <section class="box">
+          <h2>إيقاع المسابقة</h2>
+          <p class="hint" id="timelineHint"></p>
+          <div id="timeline"></div>
+        </section>
+      </div>
+
+      <div class="panel" id="tab-racers">
+        <section class="box stage">
+          <h2>منصة التتويج</h2>
+          <div class="podiums" id="podium"></div>
+        </section>
+        <section class="box">
+          <h2>الترتيب</h2>
+          <p class="hint" id="boardHint"></p>
+          <div class="scroll" id="board"></div>
+        </section>
+        <section class="box">
+          <h2>خريطة النشاط</h2>
+          <p class="hint">كل مربع يوم لمشارك (أكثر 20 مشاركًا). الأزرق يغمق بزيادة العدد، ثم تبدأ الألوان:</p>
+          <div id="heatLegend"></div>
+          <div class="scroll" id="heatmap"></div>
+        </section>
+      </div>
+
+      <div class="panel" id="tab-articles">
+        <section class="box">
+          <h2>أحجام المقالات</h2>
+          <p class="hint" id="sizeHint"></p>
+          <div id="sizes"></div>
+        </section>
+        <section class="box">
+          <h2>جميع المقالات</h2>
+          <div class="table-tools">
+            <input type="search" id="search" placeholder="بحث في العناوين…" aria-label="بحث في العناوين">
+            <select id="userFilter" aria-label="المشارك"></select>
+            <select id="sort" aria-label="الفرز">
+              <option value="newest">الأحدث</option>
+              <option value="oldest">الأقدم</option>
+              <option value="largest">الأكبر حجمًا</option>
+              <option value="smallest">الأصغر حجمًا</option>
+            </select>
+          </div>
+          <div class="scroll" id="table"></div>
+          <div class="pager" id="pager"></div>
+        </section>
+      </div>
+
+      <div class="panel" id="tab-world">
+        <section class="box night">
+          <h2>المقالات على الكرة الأرضية</h2>
+          <p class="hint" id="globeNote"></p>
+          <div class="globe-tools">
+            <button type="button" data-look="25,40">العالم العربي</button>
+            <button type="button" data-look="48,10">أوروبا</button>
+            <button type="button" data-look="28,100">آسيا</button>
+            <button type="button" data-look="15,-85">الأمريكتان</button>
+            <button type="button" id="spin">تشغيل/إيقاف الدوران</button>
+          </div>
+          <canvas class="globe" id="globe" tabindex="0" role="img" aria-label="كرة أرضية تبيّن مواقع موضوعات المقالات"></canvas>
+        </section>
+      </div>
+
+      <footer id="notes"></footer>
+    </div>
+  </main>
+
+  <dialog id="userDialog" aria-labelledby="userName">
+    <div class="dialog-head">
+      <h2 id="userName"></h2>
+      <button type="button" id="userClose">إغلاق</button>
+    </div>
+    <p class="hint" id="userLinks"></p>
+    <p class="hint" id="userStatus" role="status"></p>
+    <div id="userBody" hidden>
+      <p id="userSummary"></p>
+      <label class="inline">الفرز
+        <select id="userSort">
+          <option value="edits">الأكثر تعديلًا منه</option>
+          <option value="size">الأكبر حجمًا</option>
+          <option value="added">الأكثر إضافة منه</option>
+          <option value="last">الأحدث عملًا</option>
+        </select>
+      </label>
+      <div class="scroll" id="userTable"></div>
+      <div class="pager" id="userPager"></div>
+    </div>
+  </dialog>
+
+  <div id="tooltip" role="tooltip" hidden></div>
+
+  <!-- الترتيب مهم: كل ملف يستعمل ما قبله -->
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="discover.js"></script>
+  <script src="charts.js"></script>
+  <script src="visuals3d.js"></script>
+  <script src="userview.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

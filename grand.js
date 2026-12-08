@@ -185,32 +185,30 @@ async function reportArticles(names, from, to, status) {
     const page = info.pages.get(c.title);
     if (!page || page.missing || info.redirects.has(c.title)) continue;
     if (page.length >= FULL_SIZE) fullSizes.set(c.title, page.length);
-    articles.set(c.title, { user: c.user, time: c.timestamp, size: page.length });
+    articles.set(c.title, { user: c.user, size: page.length });
   }
   return [...articles.values()];
 }
 
 // صف لكل مسجَّل ولو بأصفار
-function reportRows(names, articles, today) {
-  const rows = new Map(names.map(user => [user, { user, today: 0, total: 0, points: 0 }]));
+function reportRows(names, articles) {
+  const rows = new Map(names.map(user => [user, { user, total: 0, points: 0 }]));
   for (const a of articles) {
     const row = rows.get(a.user);
     if (!row) continue;
     row.total++;
     row.points += pointsOf(a.size, RULE);
-    if (dayOf(a.time, '+00:00') === today) row.today++;
   }
-  return [...rows.values()].sort((a, b) => b.points - a.points || b.total - a.total || b.today - a.today);
+  return [...rows.values()].sort((a, b) => b.points - a.points || b.total - a.total);
 }
 
 function renderReport(rows) {
   const total = key => num(rows.reduce((sum, r) => sum + r[key], 0));
-  $('reportTotals').replaceChildren('مقالات اليوم: ', el('strong', {}, total('today')),
-    ' · مقالات المسابقة: ', el('strong', {}, total('total')),
+  $('reportTotals').replaceChildren('مقالات المسابقة: ', el('strong', {}, total('total')),
     ' · إجمالي النقاط: ', el('strong', {}, total('points')));
-  $('reportTable').replaceChildren(table(['#', 'المشارك', 'اليوم', 'في عموم المسابقة', 'النقاط'],
+  $('reportTable').replaceChildren(table(['#', 'المشارك', 'المقالات', 'النقاط'],
     rows.map((r, i) => el('tr', {},
-      el('td', {}, num(i + 1)), el('td', {}, userLink(r.user)), el('td', {}, levelBadge(r.today)),
+      el('td', {}, num(i + 1)), el('td', {}, userLink(r.user)),
       el('td', {}, num(r.total)), el('td', {}, el('strong', {}, num(r.points)))))));
 }
 
@@ -222,7 +220,7 @@ async function loadReport() {
   try {
     const now = Date.now();
     const articles = now < START ? [] : await reportArticles(names, START, Math.min(END, now), status);
-    renderReport(reportRows(names, articles, new Date(now).toISOString().slice(0, 10)));
+    renderReport(reportRows(names, articles));
     status(now < START ? 'لم تبدأ المسابقة بعد، فالأرقام أصفار.'
       : 'آخر تحديث: ' + new Date(now).toLocaleTimeString('ar-u-nu-latn', { hour: '2-digit', minute: '2-digit' }));
     reportAt = now;

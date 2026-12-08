@@ -26,7 +26,7 @@
     <a href="#join">كيف تشارك</a>
     <a href="#today">اليوم</a>
     <a href="#prizes">الجوائز</a>
-    <a href="#points">النقاط</a>
+    <a href="#report">التقرير</a>
     <a href="#rules">الشروط</a>
     <a href="#people">المشاركون</a>
   </nav>
@@ -94,27 +94,13 @@
     <div id="prizeRest" class="prize-rest"></div>
   </section>
 
-  <section class="box" id="points">
-    <h2>حاسبة النقاط (للمقالات الجديدة)</h2>
-    <div class="calc">
-      <label>حجم المقالة بالبايت
-        <input type="number" id="calcSize" min="0" step="100" value="8000">
-      </label>
-      <label class="wide">
-        <input type="range" id="calcRange" min="0" max="24000" step="100" value="8000" aria-label="حجم المقالة">
-      </label>
-      <label>علامة المفهومية والدقة واللغة
-        <select class="mark" id="calcLanguage"></select>
-      </label>
-      <label>علامة التنسيق الويكيبيدي
-        <select class="mark" id="calcFormat"></select>
-      </label>
-    </div>
-    <p class="total" aria-live="polite"><strong id="calcTotal">0</strong> نقطة</p>
-    <p class="hint center-text" id="calcDetail"></p>
-    <h3>نقاط الحجم</h3>
-    <div class="scroll"><table id="sizeSteps"></table></div>
-    <p class="hint">نقاط الجودة تقررها لجنة التحكيم. العلامة 10 غير مذكورة في صفحة المسابقة، فلم تُدرج.</p>
+  <section class="box" id="report">
+    <h2>التقرير الموجز</h2>
+    <p class="hint">المقالات الجديدة لكل مسجَّل، اليوم (بيوم UTC) وفي عموم المسابقة، مرتبة تنازليًا بالنقاط.</p>
+    <p id="reportTotals" aria-live="polite"></p>
+    <p class="hint" id="reportStatus" role="status">جلب البيانات…</p>
+    <div class="scroll tall" id="reportTable"></div>
+    <p class="hint">النقاط تقديرية بحسب الحجم وحده: 5 للمقالة من 4000 بايت، ثم 10 لكل 4000 بايت إضافية حتى 20000. لا تشمل نقاط الجودة ولا مهام التطوير.</p>
   </section>
 
   <section class="box" id="rules">

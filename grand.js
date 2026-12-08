@@ -4,8 +4,6 @@ const START = Date.parse('2026-12-10T00:00:00Z');
 const END = Date.parse('2027-01-30T23:59:59Z');
 const PRIZES = [1200, 1000, 900, 850, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150];
 const RULE = CONFIG.contests[GRAND].scoring;
-// علامة اللجنة ← النقاط الإضافية
-const MARKS = [['6 أو أقل', 0], ['7', 5], ['8', 10], ['9', 15]];
 const ORGANIZERS = ['روتانا', 'فيصل', 'Mohammed Qays'];
 const JURY = ['باسم', 'Michel Bakni', 'Mervat', 'إسلام', 'Dr-Taher', 'Mahmoudalrawi', 'Elph'];
 const LISTS = [
@@ -69,42 +67,6 @@ function renderPrizes() {
     el('span', { class: 'name' }, `المركز ${i + 4}`),
     el('span', { class: 'track-x' }, el('i', { style: `width:${value / PRIZES[3] * 100}%` })),
     el('span', { class: 'value' }, num(value)))));
-}
-
-// ---------- حاسبة النقاط ----------
-function renderCalc() {
-  const size = Math.max(0, Number($('calcSize').value) || 0);
-  const bySize = pointsOf(size, RULE);
-  // المقالة دون الحد الأدنى لا تُقبل، فلا نقاط جودة لها
-  const accepted = size >= RULE.min;
-  const language = accepted ? Number($('calcLanguage').value) : 0;
-  const format = accepted ? Number($('calcFormat').value) : 0;
-  $('calcTotal').textContent = num(bySize + language + format);
-
-  const nextAt = !accepted ? RULE.min
-    : bySize < RULE.base + RULE.cap ? RULE.min + (Math.floor((size - RULE.min) / RULE.step) + 1) * RULE.step : 0;
-  $('calcDetail').textContent = (accepted
-    ? `الحجم ${num(bySize)} + اللغة ${num(language)} + التنسيق ${num(format)}. `
-    : 'دون الحد الأدنى: لا تُحتسب. ') +
-    (nextAt ? `تنقصك ${num(nextAt - size)} بايت للدرجة التالية.` : 'بلغت أقصى نقاط الحجم.');
-}
-
-function setupCalc() {
-  for (const select of document.querySelectorAll('.mark')) {
-    select.replaceChildren(...MARKS.map(([label, points]) =>
-      el('option', { value: points }, `${label} (+${points})`)));
-  }
-  const rows = Array.from({ length: RULE.cap / RULE.bonus + 1 }, (_, i) => RULE.min + i * RULE.step)
-    .map(size => [size, pointsOf(size, RULE)]);
-  $('sizeSteps').replaceChildren(
-    el('tbody', {},
-      el('tr', {}, el('th', {}, 'من (بايت)'), ...rows.map(([size]) => el('td', {}, num(size)))),
-      el('tr', {}, el('th', {}, 'النقاط'), ...rows.map(([, points]) => el('td', {}, el('strong', {}, num(points)))))));
-
-  $('calcRange').addEventListener('input', e => { $('calcSize').value = e.target.value; renderCalc(); });
-  $('calcSize').addEventListener('input', e => { $('calcRange').value = e.target.value; renderCalc(); });
-  for (const select of document.querySelectorAll('.mark')) select.addEventListener('change', renderCalc);
-  renderCalc();
 }
 
 // ---------- المشاركون ----------
@@ -206,6 +168,72 @@ async function loadToday(back) {
   }
 }
 
+// ---------- التقرير الموجز ----------
+const fullSizes = new Map();           // مقالات بلغت أقصى نقاط الحجم: لا نطلب حجمها ثانية
+const FULL_SIZE = RULE.min + RULE.cap / RULE.bonus * RULE.step;
+let reportAt = 0;
+let reportNames = '';
+let reportBusy = false;
+
+// المقالات الجديدة للأسماء بين وقتين، بأحجامها الحالية
+async function reportArticles(names, from, to, status) {
+  const creations = (await getCreations(names, new Date(from), new Date(to), status))
+    .filter(c => !(c.tags || []).includes('mw-new-redirect'));
+  const info = await getInfo([...new Set(creations.map(c => c.title))], status, fullSizes);
+  const articles = new Map();
+  for (const c of creations) {
+    const page = info.pages.get(c.title);
+    if (!page || page.missing || info.redirects.has(c.title)) continue;
+    if (page.length >= FULL_SIZE) fullSizes.set(c.title, page.length);
+    articles.set(c.title, { user: c.user, time: c.timestamp, size: page.length });
+  }
+  return [...articles.values()];
+}
+
+// صف لكل مسجَّل ولو بأصفار
+function reportRows(names, articles, today) {
+  const rows = new Map(names.map(user => [user, { user, today: 0, total: 0, points: 0 }]));
+  for (const a of articles) {
+    const row = rows.get(a.user);
+    if (!row) continue;
+    row.total++;
+    row.points += pointsOf(a.size, RULE);
+    if (dayOf(a.time, '+00:00') === today) row.today++;
+  }
+  return [...rows.values()].sort((a, b) => b.points - a.points || b.total - a.total || b.today - a.today);
+}
+
+function renderReport(rows) {
+  const total = key => num(rows.reduce((sum, r) => sum + r[key], 0));
+  $('reportTotals').replaceChildren('مقالات اليوم: ', el('strong', {}, total('today')),
+    ' · مقالات المسابقة: ', el('strong', {}, total('total')),
+    ' · إجمالي النقاط: ', el('strong', {}, total('points')));
+  $('reportTable').replaceChildren(table(['#', 'المشارك', 'اليوم', 'في عموم المسابقة', 'النقاط'],
+    rows.map((r, i) => el('tr', {},
+      el('td', {}, num(i + 1)), el('td', {}, userLink(r.user)), el('td', {}, levelBadge(r.today)),
+      el('td', {}, num(r.total)), el('td', {}, el('strong', {}, num(r.points)))))));
+}
+
+async function loadReport() {
+  if (reportBusy) return;
+  reportBusy = true;
+  const names = people.map(p => p.name);
+  const status = text => { $('reportStatus').textContent = text; };
+  try {
+    const now = Date.now();
+    const articles = now < START ? [] : await reportArticles(names, START, Math.min(END, now), status);
+    renderReport(reportRows(names, articles, new Date(now).toISOString().slice(0, 10)));
+    status(now < START ? 'لم تبدأ المسابقة بعد، فالأرقام أصفار.'
+      : 'آخر تحديث: ' + new Date(now).toLocaleTimeString('ar-u-nu-latn', { hour: '2-digit', minute: '2-digit' }));
+    reportAt = now;
+    reportNames = names.join('|');
+  } catch (error) {
+    status('تعذّر إعداد التقرير: ' + error.message);
+  } finally {
+    reportBusy = false;
+  }
+}
+
 // ---------- التحديث الدوري ----------
 // المسجَّلون الجدد يظهرون دون إعادة تحميل الصفحة، ومعهم أرقام اليوم
 let refreshing = false;
@@ -214,6 +242,8 @@ async function refreshPeople() {
   refreshing = true;
   try {
     await loadPeople();
+    const changed = people.map(p => p.name).join('|') !== reportNames;
+    if (changed || Date.now() - reportAt >= 3 * CONFIG.refreshMinutes * 60000) loadReport();
     if (Date.now() >= START) {
       $('todayPick').hidden = false;
       await loadToday(shownBack);
@@ -235,7 +265,6 @@ async function start() {
   runClock();
   document.addEventListener('visibilitychange', runClock);
   renderPrizes();
-  setupCalc();
   $('todayLegend').replaceChildren(levelLegend());
   $('organizers').replaceChildren(...ORGANIZERS.map(name => el('li', {}, userLink(name))));
   $('jury').replaceChildren(...JURY.map(name => el('li', {}, userLink(name))));
@@ -255,8 +284,10 @@ async function start() {
   } catch (error) {
     $('peopleCount').textContent = 'تعذّر جلب المشاركين: ' + error.message;
     $('statAll').textContent = '—';
+    $('reportStatus').textContent = 'تعذّر إعداد التقرير دون قائمة المشاركين.';
     return;
   }
+  loadReport();
   if (Date.now() >= START) {
     $('todayPick').hidden = false;
     loadToday(0);

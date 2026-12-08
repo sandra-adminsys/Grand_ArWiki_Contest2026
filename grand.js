@@ -35,9 +35,7 @@ const CHECKS = [
 const CHECK_KEY = 'grand:checks';
 
 const $ = id => document.getElementById(id);
-const wikiUrl = title => CONFIG.wiki + encodeURIComponent(title.replace(/ /g, '_'));
-const external = (title, label) => el('a', { href: wikiUrl(title), target: '_blank', rel: 'noopener' }, label);
-const userLink = name => external('مستخدم:' + name, name);
+const userLink = name => wikiLink('مستخدم:' + name, name);
 let people = [];                       // [{ name, status }]
 
 // ---------- العد التنازلي ----------
@@ -60,6 +58,14 @@ function renderClock() {
     item.classList.toggle('next', item === next);
     item.classList.toggle('past', Boolean(item.dataset.until) && Date.parse(item.dataset.until) <= now);
   }
+}
+
+// لا نحدّث ساعة لا يراها أحد: تتوقف بإخفاء الصفحة وتعود بإظهارها
+let clockTimer;
+function runClock() {
+  clearInterval(clockTimer);
+  renderClock();
+  if (!document.hidden) clockTimer = setInterval(renderClock, 1000);
 }
 
 // ---------- الجوائز ----------
@@ -175,7 +181,7 @@ async function loadLists() {
   const data = await api({ action: 'query', prop: 'info', titles: LISTS.map(([, path]) => GRAND + path).join('|') }, () => {});
   const exists = new Set(data.query.pages.filter(page => !page.missing).map(page => page.title));
   $('lists').replaceChildren(...LISTS.map(([label, path]) => exists.has(GRAND + path)
-    ? el('li', {}, external(GRAND + path, label))
+    ? el('li', {}, wikiLink(GRAND + path, label))
     : el('li', { class: 'soon' }, `${label} (لم تُنشر بعد)`)));
 }
 
@@ -199,10 +205,8 @@ function renderToday(rows) {
   $('todayStatus').textContent = rows.length
     ? `${num(rows.reduce((total, r) => total + r[1], 0))} مقالة من ${num(rows.length)} مشاركين.`
     : 'لا مقالات في هذا اليوم حتى الآن.';
-  $('todayTable').replaceChildren(rows.length ? el('table', {},
-    el('thead', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'المشارك'), el('th', {}, 'المقالات'))),
-    el('tbody', {}, ...rows.map(([user, count], i) => el('tr', {},
-      el('td', {}, num(i + 1)), el('td', {}, userLink(user)), el('td', {}, levelBadge(count)))))) : '');
+  $('todayTable').replaceChildren(rows.length ? table(['#', 'المشارك', 'المقالات'], rows.map(([user, count], i) => el('tr', {},
+    el('td', {}, num(i + 1)), el('td', {}, userLink(user)), el('td', {}, levelBadge(count))))) : '');
 }
 
 let todayRequest = 0;
@@ -235,8 +239,8 @@ async function start() {
     link.target = '_blank';
     link.rel = 'noopener';
   }
-  renderClock();
-  setInterval(renderClock, 1000);
+  runClock();
+  document.addEventListener('visibilitychange', runClock);
   renderPrizes();
   setupCalc();
   setupChecklist();

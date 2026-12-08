@@ -5,12 +5,9 @@ const USER_PAGE = 20;
 async function openUser(name) {
   const token = ++userView.token;          // نتجاهل نتائج طلب سابق إن فُتح مشارك آخر
   const { setup, started, fetchedAt } = state.model;
-  const link = (title, label) => el('a', {
-    href: CONFIG.wiki + encodeURIComponent(title.replace(/ /g, '_')), target: '_blank', rel: 'noopener'
-  }, label);
 
   $('userName').textContent = name;
-  $('userLinks').replaceChildren(link('مستخدم:' + name, 'صفحة المستخدم'), ' · ', link('خاص:مساهمات/' + name, 'كل مساهماته'));
+  $('userLinks').replaceChildren(wikiLink('مستخدم:' + name, 'صفحة المستخدم'), ' · ', wikiLink('خاص:مساهمات/' + name, 'كل مساهماته'));
   $('userBody').hidden = true;
   $('userStatus').textContent = started ? 'جلب تعديلاته…' : 'لم تبدأ المسابقة بعد، فلا مقالات محسوبة.';
   if (!$('userDialog').open) $('userDialog').showModal();
@@ -61,15 +58,7 @@ async function renderUserTable() {
       cells.get(r.title),
       el('td', {}, ltr((r.added > 0 ? '+' : '') + num(r.added)))))));
 
-  const button = (label, target, disabled) => {
-    const b = el('button', { type: 'button', disabled: disabled ? '' : null }, label);
-    b.addEventListener('click', () => { userView.page = target; renderUserTable(); });
-    return b;
-  };
-  $('userPager').replaceChildren(
-    button('السابق', page - 1, page === 1),
-    el('span', {}, `صفحة ${num(page)} من ${num(pages)}`),
-    button('التالي', page + 1, page === pages));
+  pager($('userPager'), page, pages, target => { userView.page = target; renderUserTable(); });
 
   // مجموع التعديلات يُطلب للصفوف الظاهرة فقط، واحدًا بعد آخر
   for (const r of shown) {

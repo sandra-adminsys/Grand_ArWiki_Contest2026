@@ -21,6 +21,27 @@ const bytes = n => iso(n >= 1048576
   ? (n / 1048576).toFixed(2) + ' MB'
   : (n / 1024).toFixed(1) + ' KB');
 
+// ---------- وصلات وجداول وتقليب صفحات (مشتركة) ----------
+const wikiUrl = title => CONFIG.wiki + encodeURIComponent(title.replace(/ /g, '_'));
+const wikiLink = (title, label = title) => el('a', { href: wikiUrl(title), target: '_blank', rel: 'noopener' }, label);
+const empty = text => el('p', { class: 'hint' }, text || 'لا توجد بيانات لهذا الاختيار.');
+const table = (headers, rows) => el('table', {},
+  el('thead', {}, el('tr', {}, ...headers.map(h => el('th', {}, h)))),
+  el('tbody', {}, ...rows));
+
+// go تُستدعى برقم الصفحة المطلوبة
+function pager(box, page, pages, go, note = '') {
+  const button = (label, target, disabled) => {
+    const b = el('button', { type: 'button', disabled: disabled ? '' : null }, label);
+    b.addEventListener('click', () => go(target));
+    return b;
+  };
+  box.replaceChildren(
+    button('السابق', page - 1, page === 1),
+    el('span', {}, `صفحة ${num(page)} من ${num(pages)}${note}`),
+    button('التالي', page + 1, page === pages));
+}
+
 // ---------- ألوان العدد اليومي ----------
 // العدد مكتوب دائمًا داخل اللون، فلا يعتمد المعنى على اللون وحده
 function levelBadge(count) {

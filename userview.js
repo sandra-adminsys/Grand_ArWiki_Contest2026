@@ -1,5 +1,5 @@
 // نافذة المشارك: مقالاته خلال المسابقة وتعديلاته عليها وحجمها، ووقت عمله التقديري
-const userView = { token: 0, rows: [], page: 1, cache: new Map(), totals: new Map() };
+const userView = { token: 0, rows: [], page: 1, cache: new Map(), totals: new Map(), signs: new Map() };
 const USER_PAGE = 20;
 
 const duration = minutes => {
@@ -32,6 +32,7 @@ async function openUser(name) {
   if (token !== userView.token) return;
 
   const work = userView.cache.get(key);
+  $('userAI').replaceChildren();
   userView.rows = work.rows;
   userView.page = 1;
   const rows = work.rows;
@@ -42,12 +43,15 @@ async function openUser(name) {
   $('userSummary').replaceChildren(
     tile('المقالات', num(rows.length), `أنشأ ${num(created.length)} وعدّل ${num(rows.length - created.length)}`),
     tile('تعديلاته على المقالات', num(sum(rows, r => r.edits)), `${num(work.allEdits)} في كل الصفحات`),
+    tile('متوسط التعديل للمقالة', rows.length ? ltr((sum(rows, r => r.edits) / rows.length).toFixed(1)) : '—',
+      rows.length ? `تعديل، و${num(Math.round(sum(rows, r => r.added) / rows.length))} بايت مضافة` : ''),
     tile('حجم تعديلاته', ltr('+' + num(sum(rows, r => r.added))),
       el('span', {}, 'بايت، وحذف ', ltr(num(sum(rows, r => r.removed))))),
     tile('ساعات العمل', duration(work.minutes), `تقديرية، الجلسات: ${num(work.sessions)}`),
     tile('متوسط إنشاء المقالة', created.length ? duration(sum(created, r => r.minutes) / created.length) : '—',
       'تقديري، لما أنشأه'));
   $('userBody').hidden = !work.allEdits;
+  showUserAI(created, token);
   renderUserTable();
 }
 
@@ -61,9 +65,11 @@ async function renderUserTable() {
   const pages = Math.max(1, Math.ceil(rows.length / USER_PAGE));
   const shown = rows.slice((page - 1) * USER_PAGE, page * USER_PAGE);
   const cells = new Map(shown.map(r => [r.title, el('td', {}, userView.totals.get(r.title) || '…')]));
+  const signCells = new Map(shown.map(r => [r.title, el('td', {}, r.created ? '…' : '—')]));
+  showSigns(shown.filter(r => r.created), signCells, token);
 
   $('userTable').replaceChildren(table(
-    ['المقالة', 'نوع العمل', 'الحجم الحالي (بايت)', 'تعديلاته', 'كل تعديلات المقالة', 'أضاف (بايت)', 'حذف (بايت)', 'وقته (تقديري)'],
+    ['المقالة', 'نوع العمل', 'الحجم الحالي (بايت)', 'تعديلاته', 'كل تعديلات المقالة', 'أضاف (بايت)', 'حذف (بايت)', 'وقته (تقديري)', 'احتمال الإنشاء الآلي'],
     shown.map(r => el('tr', {},
       el('td', {}, wikiLink(r.title)),
       el('td', {}, el('span', { class: r.created ? 'badge ok' : 'badge low' }, r.created ? 'أنشأها' : 'عدّلها')),
@@ -72,7 +78,8 @@ async function renderUserTable() {
       cells.get(r.title),
       el('td', {}, num(r.added)),
       el('td', {}, num(r.removed)),
-      el('td', {}, duration(r.minutes))))));
+      el('td', {}, duration(r.minutes)),
+      signCells.get(r.title)))));
 
   pager($('userPager'), page, pages, target => { userView.page = target; renderUserTable(); });
 
@@ -88,6 +95,67 @@ async function renderUserTable() {
       continue;
     }
     cells.get(r.title).textContent = userView.totals.get(r.title);
+  }
+}
+
+// قرائن الإنشاء الآلي لمقالات لم تُفحص بعد، خمسين في الطلب
+async function loadSigns(rows) {
+  const missing = rows.filter(r => !userView.signs.has(r.title));
+  for (let i = 0; i < missing.length; i += 50) {
+    const batch = missing.slice(i, i + 50);
+    const texts = await getPages(batch.map(r => r.title), () => {});
+    for (const r of batch) {
+      if (r.title in texts) userView.signs.set(r.title, aiSigns(texts[r.title], r));
+    }
+  }
+}
+
+// احتمالية الذكاء الاصطناعي للمستخدم: حكم على كل ما أنشأه، ومعه الأدلة
+async function showUserAI(created, token) {
+  const box = $('userAI');
+  box.replaceChildren(el('p', { class: 'hint' }, created.length ? 'فحص قرائن الذكاء الاصطناعي…' : ''));
+  if (!created.length) return;
+  try {
+    await loadSigns(created);
+  } catch (error) {
+    if (token === userView.token) box.replaceChildren(el('p', { class: 'hint' }, 'تعذّر الفحص: ' + error.message));
+    return;
+  }
+  if (token !== userView.token) return;
+
+  const checked = created.map(r => ({ title: r.title, ...userView.signs.get(r.title) })).filter(r => r.level);
+  const high = checked.filter(r => r.level === 'مرتفع');
+  const medium = checked.filter(r => r.level === 'متوسط');
+  const flagged = [...high, ...medium];
+  const item = r => el('li', {}, wikiLink(r.title), ' — ', el('strong', {}, r.level),
+    ...r.evidence.map(e => el('div', { class: 'why' }, e.label + ': ',
+      e.quote ? el('bdi', { class: 'quote' }, e.quote) : e.detail)));
+
+  box.replaceChildren(
+    el('h3', {}, 'احتمالية الذكاء الاصطناعي: ',
+      !checked.length ? 'غير معروفة' : high.length ? 'مرتفعة' : medium.length ? 'متوسطة' : 'منخفضة'),
+    el('p', {}, `فُحصت ${num(checked.length)} مقالة: ${num(high.length)} فيها أثر صريح، و${num(medium.length)} سريعة الحفظ بلا أثر، ` +
+      `و${num(checked.length - flagged.length)} بلا قرينة.`),
+    flagged.length
+      ? el('details', { open: high.length ? '' : null }, el('summary', {}, `الأدلة (${num(flagged.length)} مقالة)`),
+        el('ul', { class: 'evidence' }, ...flagged.map(item)))
+      : '',
+    el('p', { class: 'hint' }, 'قرائن لا إثبات: السرعة قد تعني ترجمة أو كتابة خارج الموقع، وغياب الأثر لا ينفي الاستعانة بالذكاء. الحكم بقراءة المقالة.'));
+}
+
+// مؤشرات الإنشاء الآلي للمقالات الظاهرة في الجدول
+async function showSigns(rows, cells, token) {
+  try {
+    await loadSigns(rows);
+  } catch (error) {
+    // تبقى الخلايا بلا حكم
+  }
+  if (token !== userView.token) return;
+  for (const r of rows) {
+    const signs = userView.signs.get(r.title);
+    cells.get(r.title).replaceChildren(...(signs
+      ? [el('strong', {}, signs.level), el('small', { class: 'why' }, signs.reasons.join('، '))]
+      : ['—']));
   }
 }
 

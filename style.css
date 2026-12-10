@@ -232,3 +232,6 @@ dialog::backdrop { background: rgba(16, 17, 20, .55); }
 .chips li { padding: 0; }
 .chips .linklike { padding: 4px 14px; text-decoration: none; color: var(--ink); }
 #userSummary .stat strong { font-size: 22px; }
+.why { display: block; color: var(--muted, #666); font-size: 11px; }
+.evidence li { margin-bottom: 8px; overflow-wrap: anywhere; }
+.quote { background: #f1f2f4; padding: 0 4px; }

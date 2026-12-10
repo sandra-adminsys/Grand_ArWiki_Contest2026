@@ -138,6 +138,32 @@ function workTime(contribs) {
   return { total, sessions, pages };
 }
 
+// ---------- مؤشرات الإنشاء الآلي ----------
+// قرائن لا إثبات: آثار تتركها أدوات الذكاء الاصطناعي في النص، وسرعة أول حفظ
+const AI_TRACES = [
+  [/utm_source=(chatgpt|openai|copilot)|chatgpt\.com/i, 'روابط من أداة ذكاء اصطناعي'],
+  [/oaicite|contentReference|turn\d+(search|view|news)\d+/i, 'بقايا استشهادات روبوت محادثة'],
+  [/\*\*[^*\n]{2,80}\*\*|^#{2,4} \S/m, 'تنسيق Markdown لا ويكي'],
+  [/as an ai language model|بصفتي نموذج|كنموذج لغوي|بالتأكيد[!،]? إليك/i, 'عبارات روبوت محادثة']
+];
+
+function aiSigns(text, item) {
+  const evidence = [];
+  for (const [pattern, label] of AI_TRACES) {
+    const hit = text.match(pattern);
+    if (!hit) continue;
+    const quote = text.slice(Math.max(0, hit.index - 40), hit.index + hit[0].length + 40).replace(/\s+/g, ' ').trim();
+    evidence.push({ label, quote });
+  }
+  const traced = evidence.length > 0;
+  const fast = item.gap > 0 && item.firstSize / item.gap > CONFIG.pasteRate;
+  if (fast) {
+    evidence.push({ label: 'نص طويل حُفظ بعد وقت قصير',
+      detail: `أول حفظ ${item.firstSize.toLocaleString('en')} بايت، بعد ${Math.round(item.gap * 10) / 10} دقيقة من حفظه السابق` });
+  }
+  return { level: traced ? 'مرتفع' : fast ? 'متوسط' : 'منخفض', evidence, reasons: evidence.map(e => e.label) };
+}
+
 // ---------- ما عمل عليه مشارك واحد خلال المدة: كل مقالة عدّلها، لا ما أنشأه فقط ----------
 // الوقت يُحسب من كل تعديلاته في كل النطاقات، والجدول من المقالات وحدها
 async function getUserWork(user, start, end, onStatus) {
@@ -178,6 +204,14 @@ async function getUserWork(user, start, end, onStatus) {
   }
   const time = workTime(all);
   for (const item of work.values()) item.minutes = time.pages.get(item.title);
+  // أول حفظ لكل مقالة أنشأها: حجمه، والدقائق منذ حفظه السابق (إن كان في الجلسة نفسها)
+  all.forEach((c, i) => {
+    const item = c.new && work.get(c.title);
+    if (!item || !i) return;
+    const gap = (Date.parse(c.timestamp) - Date.parse(all[i - 1].timestamp)) / 60000;
+    item.firstSize = c.sizediff;
+    if (gap <= CONFIG.sessionGap) item.gap = Math.max(gap, 0.5);
+  });
   return { rows: [...work.values()], minutes: time.total, sessions: time.sessions, allEdits: all.length };
 }
 

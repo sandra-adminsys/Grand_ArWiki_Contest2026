@@ -1,10 +1,15 @@
-// نافذة المشارك: المقالات التي عمل عليها خلال المسابقة وحجمها وعدد تعديلاتها
+// نافذة المشارك: مقالاته خلال المسابقة وتعديلاته عليها وحجمها، ووقت عمله التقديري
 const userView = { token: 0, rows: [], page: 1, cache: new Map(), totals: new Map() };
 const USER_PAGE = 20;
 
+const duration = minutes => {
+  const all = Math.round(minutes);
+  return all < 60 ? `${num(all)} د` : `${num(Math.floor(all / 60))} س ${num(all % 60)} د`;
+};
+
 async function openUser(name) {
   const token = ++userView.token;          // نتجاهل نتائج طلب سابق إن فُتح مشارك آخر
-  const { setup, started, fetchedAt } = state.model;
+  const { page, from, to, tz, started, fetchedAt } = userView.period();
 
   $('userName').textContent = name;
   $('userLinks').replaceChildren(wikiLink('مستخدم:' + name, 'صفحة المستخدم'), ' · ', wikiLink('خاص:مساهمات/' + name, 'كل مساهماته'));
@@ -13,12 +18,12 @@ async function openUser(name) {
   if (!$('userDialog').open) $('userDialog').showModal();
   if (!started) return;
 
-  const key = [setup.page, fetchedAt, name].join('|');
+  const key = [page, fetchedAt, name].join('|');
   try {
     if (!userView.cache.has(key)) {
-      const rows = await getUserWork(name, `${setup.from}T00:00:00${setup.tz}`, `${setup.to}T23:59:59${setup.tz}`,
+      const work = await getUserWork(name, `${from}T00:00:00${tz}`, `${to}T23:59:59${tz}`,
         text => { if (token === userView.token) $('userStatus').textContent = text; });
-      userView.cache.set(key, rows);
+      userView.cache.set(key, work);
     }
   } catch (error) {
     if (token === userView.token) $('userStatus').textContent = 'تعذّر الجلب: ' + error.message;
@@ -26,15 +31,24 @@ async function openUser(name) {
   }
   if (token !== userView.token) return;
 
-  userView.rows = userView.cache.get(key);
+  const work = userView.cache.get(key);
+  userView.rows = work.rows;
   userView.page = 1;
-  const rows = userView.rows;
-  const created = rows.filter(r => r.created).length;
+  const rows = work.rows;
+  const created = rows.filter(r => r.created);
+  const tile = (label, value, note) => el('div', { class: 'stat' },
+    el('span', {}, label), el('strong', {}, value), el('span', {}, note));
   $('userStatus').textContent = rows.length ? '' : 'لم يعدّل أي مقالة خلال مدة المسابقة.';
-  $('userSummary').textContent = `عمل على ${num(rows.length)} مقالة: أنشأ ${num(created)} وعدّل ${num(rows.length - created)} موجودة. ` +
-    `مجموع تعديلاته ${num(sum(rows, r => r.edits))}.`;
-  $('userBody').hidden = !rows.length;
-  if (rows.length) renderUserTable();
+  $('userSummary').replaceChildren(
+    tile('المقالات', num(rows.length), `أنشأ ${num(created.length)} وعدّل ${num(rows.length - created.length)}`),
+    tile('تعديلاته على المقالات', num(sum(rows, r => r.edits)), `${num(work.allEdits)} في كل الصفحات`),
+    tile('حجم تعديلاته', ltr('+' + num(sum(rows, r => r.added))),
+      el('span', {}, 'بايت، وحذف ', ltr(num(sum(rows, r => r.removed))))),
+    tile('ساعات العمل', duration(work.minutes), `تقديرية، الجلسات: ${num(work.sessions)}`),
+    tile('متوسط إنشاء المقالة', created.length ? duration(sum(created, r => r.minutes) / created.length) : '—',
+      'تقديري، لما أنشأه'));
+  $('userBody').hidden = !work.allEdits;
+  renderUserTable();
 }
 
 async function renderUserTable() {
@@ -49,14 +63,16 @@ async function renderUserTable() {
   const cells = new Map(shown.map(r => [r.title, el('td', {}, userView.totals.get(r.title) || '…')]));
 
   $('userTable').replaceChildren(table(
-    ['المقالة', 'نوع العمل', 'الحجم الحالي (بايت)', 'تعديلاته', 'كل تعديلات المقالة', 'صافي ما أضافه (بايت)'],
+    ['المقالة', 'نوع العمل', 'الحجم الحالي (بايت)', 'تعديلاته', 'كل تعديلات المقالة', 'أضاف (بايت)', 'حذف (بايت)', 'وقته (تقديري)'],
     shown.map(r => el('tr', {},
       el('td', {}, wikiLink(r.title)),
       el('td', {}, el('span', { class: r.created ? 'badge ok' : 'badge low' }, r.created ? 'أنشأها' : 'عدّلها')),
       el('td', {}, num(r.size)),
       el('td', {}, num(r.edits)),
       cells.get(r.title),
-      el('td', {}, ltr((r.added > 0 ? '+' : '') + num(r.added)))))));
+      el('td', {}, num(r.added)),
+      el('td', {}, num(r.removed)),
+      el('td', {}, duration(r.minutes))))));
 
   pager($('userPager'), page, pages, target => { userView.page = target; renderUserTable(); });
 
@@ -75,7 +91,9 @@ async function renderUserTable() {
   }
 }
 
-function setupUserView() {
+// period: دالة تعيد مدة المسابقة { page, from, to, tz, started, fetchedAt }
+function setupUserView(period) {
+  userView.period = period;
   document.addEventListener('click', event => {
     const target = event.target.closest('[data-user]');
     if (target) openUser(target.dataset.user);

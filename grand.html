@@ -96,7 +96,7 @@
 
   <section class="box" id="report">
     <h2>التقرير الموجز</h2>
-    <p class="hint">المقالات الجديدة لكل مسجَّل في عموم المسابقة، مرتبة تنازليًا بالنقاط.</p>
+    <p class="hint">المقالات الجديدة لكل مسجَّل في عموم المسابقة، مرتبة تنازليًا بالنقاط. انقر اسمًا لترى أعماله.</p>
     <p id="reportTotals" aria-live="polite"></p>
     <p class="hint" id="reportStatus" role="status">جلب البيانات…</p>
     <div class="scroll tall" id="reportTable"></div>
@@ -161,10 +161,35 @@
     <p>صفحة متابعة <strong>غير رسمية</strong>. الشروط هنا ملخَّصة من <a data-wiki="">صفحة المسابقة</a> كما كانت يوم 8 ديسمبر 2026 (نصها برخصة CC BY-SA)، وعند أي اختلاف فالمعتمد ما في الصفحة الرسمية. أسماء المشاركين وأرقام اليوم تُجلب مباشرة من ويكيبيديا.</p>
   </footer>
 
+  <dialog id="userDialog" aria-labelledby="userName">
+    <div class="dialog-head">
+      <h2 id="userName"></h2>
+      <button type="button" id="userClose">إغلاق</button>
+    </div>
+    <p class="hint" id="userLinks"></p>
+    <p class="hint" id="userStatus" role="status"></p>
+    <div id="userBody" hidden>
+      <div class="stats" id="userSummary"></div>
+      <label class="inline">الفرز
+        <select id="userSort">
+          <option value="edits">الأكثر تعديلًا منه</option>
+          <option value="size">الأكبر حجمًا</option>
+          <option value="added">الأكثر إضافة منه</option>
+          <option value="minutes">الأطول وقتًا</option>
+          <option value="last">الأحدث عملًا</option>
+        </select>
+      </label>
+      <div class="scroll" id="userTable"></div>
+      <div class="pager" id="userPager"></div>
+      <p class="hint">الأوقات تقديرية من أوقات الحفظ على ويكيبيديا العربية خلال المسابقة: التعديلات المتقاربة (حتى ساعة) جلسة واحدة، ويُضاف 5 دقائق لأول تعديل فيها. لا يظهر فيها العمل خارج الموقع قبل الحفظ.</p>
+    </div>
+  </dialog>
+
   <!-- الترتيب مهم: كل ملف يستعمل ما قبله -->
   <script src="config.js"></script>
   <script src="data.js"></script>
   <script src="charts.js"></script>
+  <script src="userview.js"></script>
   <script src="grand.js"></script>
 </body>
 </html>

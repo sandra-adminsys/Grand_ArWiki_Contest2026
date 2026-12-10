@@ -11,7 +11,6 @@ let globe = null;
 const $ = id => document.getElementById(id);
 
 // ---------- أدوات الحساب ----------
-const sum = (list, pick) => list.reduce((total, item) => total + pick(item), 0);
 const dayKey = time => dayOf(time, state.model.setup.tz);
 const today = () => dayKey(new Date().toISOString());
 const rules = () => CONFIG.contests[state.model.setup.page] || {};
@@ -374,7 +373,10 @@ function render() {
 // ---------- التشغيل ----------
 function start() {
   setupTooltip();
-  setupUserView();
+  setupUserView(() => {
+    const { setup, started, fetchedAt } = state.model;
+    return { ...setup, started, fetchedAt };
+  });
   setupTilt();
   globe = createGlobe($('globe'));
 

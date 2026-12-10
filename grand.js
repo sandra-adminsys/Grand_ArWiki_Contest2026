@@ -18,6 +18,12 @@ const LISTS = [
 
 const $ = id => document.getElementById(id);
 const userLink = name => wikiLink('مستخدم:' + name, name);
+// أسماء المشاركين تفتح نافذة أعمالهم (userview.js)
+const userButton = name => el('button', { type: 'button', class: 'linklike', 'data-user': name }, name);
+const contestPeriod = () => ({
+  page: GRAND, from: '2026-12-10', to: '2027-01-30', tz: '+00:00', started: Date.now() >= START,
+  fetchedAt: Math.floor(Date.now() / (CONFIG.refreshMinutes * 60000))   // تتقادم النسخة المحفوظة
+});
 let people = [];                       // [{ name, status }]
 let peopleAt = 0;                      // وقت آخر جلب ناجح
 let shownBack = 0;                     // اليوم المعروض: 0 اليوم، 1 أمس
@@ -87,7 +93,7 @@ function renderPeople() {
   const shown = people.filter(p => (!status || p.status === status) && p.name.toLowerCase().includes(query));
   $('peopleCount').textContent = shown.length ? `${num(shown.length)} من ${num(people.length)}` : 'لا يوجد اسم مطابق.';
   $('peopleList').replaceChildren(...shown.map(p => el('li', { class: p.status === 'مقبول' ? 'accepted' : null },
-    userLink(p.name), el('small', {}, p.status))));
+    userButton(p.name), el('small', {}, p.status))));
 }
 
 async function loadPeople() {
@@ -141,7 +147,7 @@ function renderToday(rows) {
     ? `${num(rows.reduce((total, r) => total + r[1], 0))} مقالة من ${num(rows.length)} مشاركين.`
     : 'لا مقالات في هذا اليوم حتى الآن.';
   $('todayTable').replaceChildren(rows.length ? table(['#', 'المشارك', 'المقالات'], rows.map(([user, count], i) => el('tr', {},
-    el('td', {}, num(i + 1)), el('td', {}, userLink(user)), el('td', {}, levelBadge(count))))) : '');
+    el('td', {}, num(i + 1)), el('td', {}, userButton(user)), el('td', {}, levelBadge(count))))) : '');
 }
 
 let todayRequest = 0;
@@ -208,7 +214,7 @@ function renderReport(rows) {
     ' · إجمالي النقاط: ', el('strong', {}, total('points')));
   $('reportTable').replaceChildren(table(['#', 'المشارك', 'المقالات', 'النقاط'],
     rows.map((r, i) => el('tr', {},
-      el('td', {}, num(i + 1)), el('td', {}, userLink(r.user)),
+      el('td', {}, num(i + 1)), el('td', {}, userButton(r.user)),
       el('td', {}, num(r.total)), el('td', {}, el('strong', {}, num(r.points)))))));
 }
 
@@ -260,6 +266,7 @@ async function start() {
     link.target = '_blank';
     link.rel = 'noopener';
   }
+  setupUserView(contestPeriod);
   runClock();
   document.addEventListener('visibilitychange', runClock);
   renderPrizes();

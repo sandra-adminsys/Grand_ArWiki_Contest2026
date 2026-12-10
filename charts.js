@@ -25,6 +25,7 @@ const bytes = n => iso(n >= 1048576
 const wikiUrl = title => CONFIG.wiki + encodeURIComponent(title.replace(/ /g, '_'));
 const wikiLink = (title, label = title) => el('a', { href: wikiUrl(title), target: '_blank', rel: 'noopener' }, label);
 const empty = text => el('p', { class: 'hint' }, text || 'لا توجد بيانات لهذا الاختيار.');
+const sum = (list, pick) => list.reduce((total, item) => total + pick(item), 0);
 const table = (headers, rows) => el('table', {},
   el('thead', {}, el('tr', {}, ...headers.map(h => el('th', {}, h)))),
   el('tbody', {}, ...rows));

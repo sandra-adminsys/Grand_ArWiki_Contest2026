@@ -231,3 +231,4 @@ dialog::backdrop { background: rgba(16, 17, 20, .55); }
 .winner .linklike { font-weight: 700; overflow-wrap: anywhere; }
 .chips li { padding: 0; }
 .chips .linklike { padding: 4px 14px; text-decoration: none; color: var(--ink); }
+#userSummary .stat strong { font-size: 22px; }

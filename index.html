@@ -161,17 +161,19 @@
     <p class="hint" id="userLinks"></p>
     <p class="hint" id="userStatus" role="status"></p>
     <div id="userBody" hidden>
-      <p id="userSummary"></p>
+      <div class="stats" id="userSummary"></div>
       <label class="inline">الفرز
         <select id="userSort">
           <option value="edits">الأكثر تعديلًا منه</option>
           <option value="size">الأكبر حجمًا</option>
           <option value="added">الأكثر إضافة منه</option>
+          <option value="minutes">الأطول وقتًا</option>
           <option value="last">الأحدث عملًا</option>
         </select>
       </label>
       <div class="scroll" id="userTable"></div>
       <div class="pager" id="userPager"></div>
+      <p class="hint">الأوقات تقديرية من أوقات الحفظ على ويكيبيديا العربية خلال المسابقة: التعديلات المتقاربة (حتى ساعة) جلسة واحدة، ويُضاف 5 دقائق لأول تعديل فيها. لا يظهر فيها العمل خارج الموقع قبل الحفظ.</p>
     </div>
   </dialog>
 

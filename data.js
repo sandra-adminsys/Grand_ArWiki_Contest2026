@@ -117,21 +117,47 @@ async function getCreations(users, start, end, onStatus) {
   return all;
 }
 
+// ---------- تقدير وقت العمل من أوقات التعديلات (مرتبة من الأقدم) ----------
+// ويكيبيديا لا تسجّل وقت العمل: نقسم التعديلات إلى جلسات، وننسب كل فاصل إلى الصفحة التي حُفظت في آخره
+function workTime(contribs) {
+  const pages = new Map();
+  let total = 0;
+  let sessions = 0;
+  let previous = -Infinity;
+  for (const c of contribs) {
+    const time = Date.parse(c.timestamp);
+    let minutes = (time - previous) / 60000;
+    if (minutes > CONFIG.sessionGap) {
+      minutes = CONFIG.sessionLead;
+      sessions++;
+    }
+    previous = time;
+    total += minutes;
+    pages.set(c.title, (pages.get(c.title) || 0) + minutes);
+  }
+  return { total, sessions, pages };
+}
+
 // ---------- ما عمل عليه مشارك واحد خلال المدة: كل مقالة عدّلها، لا ما أنشأه فقط ----------
+// الوقت يُحسب من كل تعديلاته في كل النطاقات، والجدول من المقالات وحدها
 async function getUserWork(user, start, end, onStatus) {
   const utc = text => new Date(text).toISOString().replace(/\.\d+Z$/, 'Z');
   const work = new Map();
+  const all = [];
   let next = {};
   do {
     const data = await api({
-      action: 'query', list: 'usercontribs', ucuser: user, ucnamespace: '0', ucdir: 'newer',
+      action: 'query', list: 'usercontribs', ucuser: user, ucdir: 'newer',
       ucstart: utc(start), ucend: utc(end), ucprop: 'title|timestamp|sizediff|flags|tags', uclimit: '500',
       ...next
     }, onStatus);
     for (const c of data.query.usercontribs) {
-      const item = work.get(c.title) || { title: c.title, edits: 0, added: 0, created: false, last: '' };
+      all.push(c);
+      if (c.ns !== 0) continue;
+      const item = work.get(c.title) || { title: c.title, edits: 0, added: 0, removed: 0, created: false, last: '' };
       item.edits++;
-      item.added += c.sizediff || 0;
+      if (c.sizediff > 0) item.added += c.sizediff;
+      else item.removed -= c.sizediff || 0;
       item.last = c.timestamp;
       if (c.new && !(c.tags || []).includes('mw-new-redirect')) item.created = true;
       work.set(c.title, item);
@@ -150,7 +176,9 @@ async function getUserWork(user, start, end, onStatus) {
       else if (work.has(page.title)) work.get(page.title).size = page.length;
     }
   }
-  return [...work.values()];
+  const time = workTime(all);
+  for (const item of work.values()) item.minutes = time.pages.get(item.title);
+  return { rows: [...work.values()], minutes: time.total, sessions: time.sessions, allEdits: all.length };
 }
 
 // عدد كل تعديلات مقالة من جميع المحررين (طلب لكل مقالة، فلا نطلبه إلا لما يُعرض)
